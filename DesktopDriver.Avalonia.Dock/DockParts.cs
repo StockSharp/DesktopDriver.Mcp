@@ -80,7 +80,10 @@ internal static class DockParts
 	}
 
 	private static bool IsCloseButton(Button button)
-		=> button.Name == "PART_CloseButton" && button.IsEffectivelyVisible;
+		=> button.IsEffectivelyVisible &&
+			(button.Name == "PART_CloseButton" ||
+			 button.Theme is { } theme &&
+			 ReferenceEquals(theme, button.GetVisualAncestors().OfType<DocumentTabStrip>().FirstOrDefault()?.CloseButtonTheme));
 
 	/// <summary>
 	/// The pin on the caption over a panel, which tucks the panel away to the edge of the workspace.

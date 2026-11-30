@@ -147,7 +147,7 @@ public class AvaloniaControlAdapter(AvaloniaNodeBinder binder) : IUiSnapshotAdap
 		=> control switch
 		{
 			TextBox box => UiField<string>.Known(box.Text ?? string.Empty),
-			TextBlock block => UiField<string>.Known(block.Text ?? string.Empty),
+			TextBlock block => UiField<string>.Known(ReadTextBlock(block)),
 			NumericUpDown number => UiField<string>.Known(number.Text ?? string.Empty),
 			Window window => UiField<string>.Known(window.Title ?? string.Empty),
 			ContentControl content => content.Content is string text
@@ -155,6 +155,9 @@ public class AvaloniaControlAdapter(AvaloniaNodeBinder binder) : IUiSnapshotAdap
 				: UiField<string>.Known(CaptionOf(content)),
 			_ => UiField<string>.Unavailable(UiUnavailableReasons.Unsupported, "no text"),
 		};
+
+	private static string ReadTextBlock(TextBlock block)
+		=> (block.Inlines is { Count: > 0 } inlines ? inlines.Text : block.Text) ?? string.Empty;
 
 	// Content that is drawn - a logo beside a name - has no text of its own; the name given to it for people who
 	// cannot see it is what it says.

@@ -124,6 +124,16 @@ public class InputRoundTripTests : BaseTestClass
 	}
 
 	[TestMethod]
+	public void TheSettingsGearOfAChartSeriesArrivesNamingItsSeries()
+	{
+		var restored = RoundTrip(Request(
+			new UiChartLegendSettingsPart("Candles0"),
+			new UiClickAction(UiPointerButtons.Left, 1, UiKeyModifiers.None)));
+
+		AreEqual("Candles0", ((UiChartLegendSettingsPart)restored.Part).SeriesId);
+	}
+
+	[TestMethod]
 	public void APointerBroughtOntoATargetAndOneTakenOffItsWindowArriveAsThemselves()
 	{
 		var hovered = RoundTrip(Request(UiControlPart.Instance, UiHoverAction.Instance));

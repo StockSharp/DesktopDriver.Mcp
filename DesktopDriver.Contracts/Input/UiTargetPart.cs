@@ -27,6 +27,7 @@ using System.Text.Json.Serialization;
 [JsonDerivedType(typeof(UiChartOrderPart), UiChartOrderPart.KindName)]
 [JsonDerivedType(typeof(UiChartOrderCancelPart), UiChartOrderCancelPart.KindName)]
 [JsonDerivedType(typeof(UiChartAreaClosePart), UiChartAreaClosePart.KindName)]
+[JsonDerivedType(typeof(UiChartLegendSettingsPart), UiChartLegendSettingsPart.KindName)]
 [JsonDerivedType(typeof(UiRibbonItemPart), UiRibbonItemPart.KindName)]
 [JsonDerivedType(typeof(UiListItemPart), UiListItemPart.KindName)]
 [JsonDerivedType(typeof(UiDiagramNodePart), UiDiagramNodePart.KindName)]
@@ -283,6 +284,17 @@ public sealed record UiChartAreaClosePart(string AreaId) : UiTargetPart
 {
 	/// <summary>The wire name.</summary>
 	public const string KindName = "chartAreaClose";
+
+	/// <inheritdoc />
+	public override string Kind => KindName;
+}
+
+/// <summary>The settings gear drawn in a chart series legend entry.</summary>
+/// <param name="SeriesId">The series identifier returned by a chart series read.</param>
+public sealed record UiChartLegendSettingsPart(string SeriesId) : UiTargetPart
+{
+	/// <summary>The wire name.</summary>
+	public const string KindName = "chartLegendSettings";
 
 	/// <inheritdoc />
 	public override string Kind => KindName;
