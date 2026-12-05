@@ -105,7 +105,7 @@ public sealed class AvaloniaInputTargetResolver : IUiInputTargetResolver
 			UiAutomationNames.GetSurfaceId(root),
 			new UiRect(bounds.X, bounds.Y, bounds.Width, bounds.Height),
 			new UiPoint(bounds.Center.X, bounds.Center.Y),
-			revisions);
+			revisions) { NativeTarget = control };
 	}
 
 	/// <summary>
@@ -173,7 +173,7 @@ public sealed class AvaloniaInputTargetResolver : IUiInputTargetResolver
 			UiAutomationNames.GetSurfaceId(root),
 			new UiRect(bounds.X, bounds.Y, bounds.Width, bounds.Height),
 			new UiPoint(point.X, point.Y),
-			revisions);
+			revisions) { NativeTarget = control };
 	}
 
 	/// <summary>
@@ -215,7 +215,7 @@ public sealed class AvaloniaInputTargetResolver : IUiInputTargetResolver
 			UiAutomationNames.GetSurfaceId(root),
 			new UiRect(bounds.X, bounds.Y, bounds.Width, bounds.Height),
 			new UiPoint(point.X, point.Y),
-			revisions);
+			revisions) { NativeTarget = control };
 	}
 
 	// A control a pointer can reach at all: in a window, shown, enabled, taking pointer input and laid out with a size.

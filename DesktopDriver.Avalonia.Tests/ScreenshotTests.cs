@@ -358,14 +358,16 @@ public class ScreenshotTests : BaseTestClass
 	});
 
 	[TestMethod]
-	[Timeout(60000)]
-	public Task WhatAPatternMatchesIsKeptOutAndNothingElse() => RunAsync(async () =>
+	[DataRow("saving license (id=108839)...", "108839", "saving license", "saving license (id=108840)...", @"(?<=\(id=)\d+")]
+	[DataRow("hwid is 'FAKE-12+AB.34'", "FAKE-12+AB.34", "hwid is", "hwid is 'FAKE-56'", @"(?i)(?<=hwid is ')[^']+")]
+	[Timeout(60000, CooperativeCancellation = true)]
+	public Task WhatAPatternMatchesIsKeptOutAndNothingElse(string line, string privateValue, string caption, string outsideLine, string pattern) => RunAsync(async () =>
 	{
 		// A product writes the number of a licence into a line of its log on a page where no control of its own holds
 		// that number, so its shape is all there is to find it by; the rest of the line is what the picture is for.
-		var saved = Line("SavedLine", "saving license (id=108839)...");
+		var saved = Line("SavedLine", line);
 		var other = Line("OtherLine", "license request complete");
-		var outside = Line("OutsideLine", "saving license (id=108840)...");
+		var outside = Line("OutsideLine", outsideLine);
 		var log = new StackPanel { Name = "LogPanel", Spacing = 12 };
 
 		log.Children.Add(saved);
@@ -391,14 +393,14 @@ public class ScreenshotTests : BaseTestClass
 			fixture.Nodes, fixture.Adapters, fixture.Revisions, fixture.Executor, artifacts, fixture.InstanceId);
 
 		var plain = await Pixels(service, artifacts, pageId, [], []);
-		var masked = await Pixels(service, artifacts, pageId, [new UiMask(logId, null, UiMaskScopes.Pattern, @"(?<=\(id=)\d+")], []);
+		var masked = await Pixels(service, artifacts, pageId, [new UiMask(logId, null, UiMaskScopes.Pattern, pattern)], []);
 
-		var number = Drawn.Where(saved, page, "108839");
+		var number = Drawn.Where(saved, page, privateValue);
 
 		IsTrue(plain.Steepest(number) > 128, "The number was not drawn, so this proves nothing.");
 		IsTrue(masked.Steepest(number) < 24, "The number can still be read.");
 
-		IsTrue(plain.Same(masked, Drawn.Where(saved, page, "saving license")), "The words before the number were touched.");
+		IsTrue(plain.Same(masked, Drawn.Where(saved, page, caption)), "The words before the private value were touched.");
 		IsTrue(plain.Same(masked, Drawn.Where(other, page, other.Text)), "A line the pattern does not match was touched.");
 		IsTrue(plain.Same(masked, Drawn.Where(outside, page, outside.Text)), "A match outside the node was touched.");
 

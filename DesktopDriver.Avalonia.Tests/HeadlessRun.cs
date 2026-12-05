@@ -21,11 +21,11 @@ internal static class HeadlessRun
 	/// seen at all.
 	/// </remarks>
 	public static Task OnUiThread(Func<Task> body)
-		=> AssemblyInitializer.Session.Dispatch(async () =>
+		=> CompleteOutsideUi(AssemblyInitializer.Session.Dispatch(async () =>
 		{
 			await body();
 			return true;
-		}, CancellationToken.None);
+		}, CancellationToken.None));
 
 	/// <summary>
 	/// Runs a body and waits for it.
@@ -33,5 +33,10 @@ internal static class HeadlessRun
 	/// <param name="body">The body.</param>
 	/// <returns>A task that completes when the body has finished.</returns>
 	public static Task OnUiThread(Action body)
-		=> AssemblyInitializer.Session.Dispatch(body, CancellationToken.None);
+		=> CompleteOutsideUi(AssemblyInitializer.Session.Dispatch(body, CancellationToken.None));
+
+	// Dispatch can complete on the session thread and run MSTest's continuation there. If the next test
+	// uses a blocking timeout, its wait then holds the thread that must run its own headless body.
+	private static Task CompleteOutsideUi(Task dispatch)
+		=> dispatch.ContinueWith(static task => task.GetAwaiter().GetResult(), TaskScheduler.Default);
 }

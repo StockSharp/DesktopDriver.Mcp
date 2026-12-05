@@ -116,13 +116,16 @@ public sealed class AvaloniaSyntheticInputDriver(IUiNodeRegistry registry, IUiEx
 		UiResolvedInputTarget resolvedTarget,
 		CancellationToken cancellationToken)
 	{
-		var control = Resolve(resolvedTarget.Node?.Id)
+		var control = resolvedTarget.NativeTarget as Control ?? Resolve(resolvedTarget.Node?.Id)
 			?? throw UiErrors.Fail(UiErrorCodes.InputUnavailable, "That node is not a control this backend can reach.");
 
 		// Taken out of its window since it was aimed at - a list rebuilding its rows does that - and refused the way
 		// a control not there yet is, so that a caller waiting for it waits for the one that takes its place.
 		var root = AvaloniaTopLevels.Of(control)
 			?? throw UiErrors.Fail(UiErrorCodes.NotCreated, "That control is not in a window.");
+
+		if (UiAutomationNames.GetSurfaceId(root) != resolvedTarget.SurfaceId)
+			throw UiErrors.Changed("The target moved to another surface.");
 
 		var point = new Point(resolvedTarget.PointInSurfaceDip.X, resolvedTarget.PointInSurfaceDip.Y);
 

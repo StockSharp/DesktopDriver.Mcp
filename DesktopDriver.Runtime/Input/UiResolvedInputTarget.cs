@@ -23,6 +23,12 @@ public sealed record UiResolvedInputTarget(
 	UiRevisions Revisions)
 {
 	/// <summary>
+	/// The actual backend visual that was located, which may be on a different surface from the addressed node.
+	/// Kept only for the duration of the action.
+	/// </summary>
+	public object NativeTarget { get; init; }
+
+	/// <summary>
 	/// Where a drag is let go, on the same node; a drag has it and nothing else does.
 	/// </summary>
 	public UiPoint DestinationInSurfaceDip { get; init; }

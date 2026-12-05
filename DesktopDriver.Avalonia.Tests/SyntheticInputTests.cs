@@ -6,14 +6,17 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
+using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Headless;
+using global::Avalonia.Layout;
 using global::Avalonia.Threading;
 
 using Ecng.UnitTesting;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+using StockSharp.DesktopDriver.Avalonia;
 using StockSharp.DesktopDriver.Identity;
 using StockSharp.DesktopDriver.Input;
 
@@ -94,6 +97,95 @@ public class SyntheticInputTests : BaseTestClass
 
 		AreEqual(2, list.SelectedIndex, "the entry was not chosen");
 		IsFalse(list.IsDropDownOpen, "the list was left open over the window");
+	});
+
+	[TestMethod]
+	[Timeout(60000, CooperativeCancellation = true)]
+	public Task AListPartIsClickedOnItsPopupSurface() => RunAsync(async () =>
+	{
+		var list = new ComboBox { Name = "Choices", Width = 200, ItemsSource = new[] { "Profile", "History", "Other" }, SelectedIndex = 0 };
+		var window = NewWindow(list);
+		using var fixture = AutomationFixture.Synthetic(window);
+		var id = fixture.Bind(list);
+
+		await fixture.Input.ExecuteAsync(Click(id), CancellationToken);
+		Dispatcher.UIThread.RunJobs();
+		IsTrue(list.IsDropDownOpen);
+		var item = (ComboBoxItem)list.ContainerFromIndex(1);
+		var popup = TopLevel.GetTopLevel(item);
+		IsNotNull(popup);
+		popup.CaptureRenderedFrame();
+
+		await fixture.Input.ExecuteAsync(Click(id) with { Part = new UiListItemPart(1) }, CancellationToken);
+		Dispatcher.UIThread.RunJobs();
+
+		AreEqual(1, list.SelectedIndex);
+		IsFalse(list.IsDropDownOpen);
+	});
+
+	[TestMethod]
+	[Timeout(60000, CooperativeCancellation = true)]
+	public Task APartOnAnotherSurfaceReceivesTheClickInsteadOfItsOwner() => RunAsync(async () =>
+	{
+		var ownerClicks = 0;
+		var partClicks = 0;
+		var control = new Button { Name = "OwnerControl", Content = "Owner", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+		control.Click += (_, _) => ownerClicks++;
+		var window = NewWindow(control);
+		using var fixture = AutomationFixture.Synthetic(window);
+		var part = new Button { Content = "Part", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+		part.Click += (_, _) => partClicks++;
+		var popup = NewWindow(part);
+		try
+		{
+			var id = fixture.Bind(control);
+			var resolved = AvaloniaInputTargetResolver.Locate(part, fixture.Nodes.GetReference(id), fixture.Revisions.Read(id), "part");
+			var driver = new AvaloniaSyntheticInputDriver(fixture.Nodes, fixture.Executor);
+			await driver.ExecuteAsync(Click(id) with { Part = new UiListItemPart(0) }, resolved, CancellationToken);
+
+			AreEqual(0, ownerClicks);
+			AreEqual(1, partClicks);
+		}
+		finally
+		{
+			popup.Close();
+		}
+	});
+
+	[TestMethod]
+	[Timeout(60000, CooperativeCancellation = true)]
+	public Task AnAddressFindsTheNextDialogAfterThePreviousOneCloses() => RunAsync(async () =>
+	{
+		var owner = NewWindow(new TextBlock());
+		using var fixture = AutomationFixture.Synthetic(owner);
+		fixture.Nodes.IsLive = instance => instance is not Visual visual || AvaloniaTopLevels.Of(visual) is not null;
+		var clicks = 0;
+
+		Window OpenDialog()
+		{
+			var button = new Button { Name = "NoButton", Content = "No" };
+			var dialog = new Window { Name = "Question", Content = button, Width = 300, Height = 200 };
+			button.Click += (_, _) =>
+			{
+				clicks++;
+				dialog.Close();
+			};
+			dialog.Show(owner);
+			fixture.Roots.Explicit = [owner, dialog];
+			Dispatcher.UIThread.RunJobs();
+			dialog.UpdateLayout();
+			dialog.CaptureRenderedFrame();
+			return dialog;
+		}
+
+		var first = OpenDialog();
+		var address = new UiNodeId("window:Question", "NoButton");
+		await fixture.Input.ExecuteAsync(Click(address), CancellationToken);
+		IsFalse(first.IsVisible);
+		var second = OpenDialog();
+		await fixture.Input.ExecuteAsync(Click(address), CancellationToken);
+		IsFalse(second.IsVisible);
+		AreEqual(2, clicks);
 	});
 
 	/// <summary>

@@ -82,7 +82,7 @@ public sealed class HeadlessInputDriver(IUiNodeRegistry registry, IUiExecutor ex
 		UiResolvedInputTarget resolvedTarget,
 		CancellationToken cancellationToken)
 	{
-		var control = Resolve(resolvedTarget.Node?.Id);
+		var control = resolvedTarget.NativeTarget as Control ?? Resolve(resolvedTarget.Node?.Id);
 
 		// Taken out of its window since it was aimed at, it is refused the way a control not there yet is.
 		var root = AvaloniaTopLevels.Of(control)
